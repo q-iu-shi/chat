@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4C8DBF">
+<title>Chat</title>
+<style>
+  :root{
+    --bg:#F7F7F5; --card:#FFFFFF; --text:#1A1B1C; --sub:#6B7280;
+    --line:rgba(0,0,0,.08); --accent:#4C8DBF; --accent-soft:#E8F1F8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);color:var(--text);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;flex-direction:column;
+    height:100dvh;overflow:hidden;
+  }
+  header{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+    background:rgba(247,247,245,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  header .title{flex:1;font-size:15px;font-weight:600;letter-spacing:.2px;}
+  header .model{font-size:11px;color:var(--sub);font-weight:400;margin-left:6px;}
+  .icon-btn{
+    border:0;background:transparent;color:var(--accent);
+    font-size:13px;padding:8px 6px;min-height:36px;border-radius:8px;cursor:pointer;
+  }
+  .icon-btn:active{background:var(--accent-soft);}
+  main{
+    flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;
+    padding:16px 14px 8px;-webkit-overflow-scrolling:touch;
+  }
+  .row{display:flex;margin-bottom:14px;}
+  .row.user{justify-content:flex-end;}
+  .bubble{
+    max-width:86%;padding:10px 13px;border-radius:14px;
+    font-size:15px;line-height:1.65;word-break:break-word;white-space:normal;
+  }
+  .row.assistant .bubble{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px;}
+  .row.user .bubble{background:var(--accent);color:#fff;border-bottom-right-radius:5px;}
+  .bubble p{margin:0 0 8px;}
+  .bubble p:last-child{margin-bottom:0;}
+  .bubble pre{
+    background:#1E1F22;color:#E6E6E6;padding:10px 12px;border-radius:10px;
+    overflow-x:auto;font-size:12.5px;line-height:1.5;margin:8px 0;
+  }
+  .bubble pre code{background:none;color:inherit;padding:0;font-size:inherit;}
+  .bubble code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:5px;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  .bubble strong{font-weight:600;}
+  .row.user .bubble code{background:rgba(255,255,255,.22);}
+  .empty{color:var(--sub);font-size:13.5px;line-height:1.7;text-align:center;padding:40px 10px;}
+  .empty b{color:var(--text);}
+  .tip{color:#B4231E;font-size:13px;}
+  footer{
+    flex:0 0 auto;padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);
+    background:var(--bg);border-top:1px solid var(--line);
+  }
+  .composer{
+    display:flex;align-items:flex-end;gap:8px;background:var(--card);
+    border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 14px;
+  }
+  textarea{
+    flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--text);
+    font:inherit;font-size:15px;line-height:1.5;max-height:132px;padding:6px 0;
+  }
+  textarea::placeholder{color:#A9AEB6;}
+  .send{
+    flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;
+    background:var(--accent);color:#fff;font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .send:disabled{background:#C9CED5;}
+  .send.stop{background:#B4231E;}
+  #sheet{
+    position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;
+    align-items:flex-end;z-index:20;
+  }
+  #sheet.on{display:flex;}
+  .panel{
+    width:100%;background:var(--card);border-radius:18px 18px 0 0;
+    padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);
+    max-height:88dvh;overflow-y:auto;
+  }
+  .panel h2{font-size:16px;margin:0 0 4px;}
+  .panel .hint{font-size:12px;color:var(--sub);line-height:1.6;margin:0 0 14px;}
+  label{display:block;font-size:12.5px;color:var(--sub);margin:12px 0 5px;}
+  input{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+    background:#FAFAF8;font:inherit;font-size:14px;color:var(--text);outline:0;
+  }
+  input:focus{border-color:var(--accent);background:#fff;}
+  .panel .btns{display:flex;gap:10px;margin-top:18px;}
+  .btn{
+    flex:1;padding:13px;border-radius:12px;border:0;font-size:15px;font-weight:500;cursor:pointer;
+  }
+  .btn.primary{background:var(--accent);color:#fff;}
+  .btn.ghost{background:#F0F0EC;color:var(--text);}
+  .panel details{margin-top:14px;font-size:12.5px;color:var(--sub);line-height:1.7;}
+  .panel summary{cursor:pointer;color:var(--accent);}
+  .panel details code{background:#F0F0EC;padding:1px 5px;border-radius:4px;font-size:12px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">Chat<span class="model" id="modelTag"></span></div>
+  <button class="icon-btn" id="btnNew">新对话</button>
+  <button class="icon-btn" id="btnSet">设置</button>
+</header>
+
+<main id="list"></main>
+
+<footer>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="发消息…"></textarea>
+    <button class="send" id="btnSend" aria-label="发送">↑</button>
+  </div>
+</footer>
+
+<div id="sheet">
+  <div class="panel">
+    <h2>接口设置</h2>
+    <p class="hint">Key 只保存在这台设备的浏览器里，不会写进仓库、也不会发给别人。第一次用先去服务商控制台建一个 Key。</p>
+
+    <label>接口地址 Base URL</label>
+    <input id="fBase" placeholder="https://xxx/v1" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+    <label>API Key</label>
+    <input id="fKey" placeholder="sk-..." autocapitalize="off" autocorrect="off" spellcheck="false" type="password">
+
+    <label>模型名</label>
+    <input id="fModel" placeholder="照抄控制台里的模型 ID" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+    <div class="btns">
+      <button class="btn ghost" id="btnCancel">取消</button>
+      <button class="btn primary" id="btnSave">保存</button>
+    </div>
+
+    <details>
+      <summary>常见填写示例</summary>
+      <p>OpenAI 官方：<code>https://api.openai.com/v1</code></p>
+      <p>第三方中转：<code>https://你的中转域名/v1</code></p>
+      <p>智谱：<code>https://open.bigmodel.cn/api/paas/v4</code></p>
+      <p>硅基流动：<code>https://api.siliconflow.cn/v1</code></p>
+      <p>Gemini 的兼容模式：<code>https://generativelanguage.googleapis.com/v1beta/openai</code></p>
+      <p style="margin-top:10px;">地址末尾一般带 <code>/v1</code>，不要自己再加 <code>/chat/completions</code>。模型名各家不同，以控制台显示为准。</p>
+    </details>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var LS_CFG = 'chat_cfg_v1', LS_MSG = 'chat_msgs_v1';
+  var list = document.getElementById('list');
+  var input = document.getElementById('input');
+  var btnSend = document.getElementById('btnSend');
+  var sheet = document.getElementById('sheet');
+  var modelTag = document.getElementById('modelTag');
+
+  var cfg = { base:'', key:'', model:'' };
+  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(LS_CFG) || '{}')); } catch(e){}
+  var msgs = [];
+  try { msgs = JSON.parse(localStorage.getItem(LS_MSG) || '[]') || []; } catch(e){ msgs = []; }
+
+  var busy = false, ctrl = null;
+
+  function saveCfg(){ try{ localStorage.setItem(LS_CFG, JSON.stringify(cfg)); }catch(e){} }
+  function saveMsgs(){
+    try{ localStorage.setItem(LS_MSG, JSON.stringify(msgs.slice(-60))); }catch(e){}
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function md(s){
+    var blocks = [];
+    var h = esc(s).replace(/```[a-zA-Z]*\n?([\s\S]*?)```/g, function(m, code){
+      blocks.push(code.replace(/\n+$/,''));
+      return '\u0000' + (blocks.length - 1) + '\u0000';
+    });
+    h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    h = h.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    h = h.replace(/^#{1,4}\s+(.+)$/gm, '<strong>$1</strong>');
+    h = h.replace(/\n{2,}/g, '\n');
+    h = h.replace(/\n/g, '<br>');
+    h = h.replace(/\u0000(\d+)\u0000/g, function(m, i){
+      return '<pre><code>' + blocks[Number(i)] + '</code></pre>';
+    });
+    return h;
+  }
+
+  function nearBottom(){
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  }
+  function toBottom(){ list.scrollTop = list.scrollHeight; }
+
+  function renderEmpty(){
+    if(msgs.length) return;
+    list.innerHTML = '<div class="empty">' +
+      (cfg.key ? '有什么想问的，直接说。' : '先去右上角 <b>设置</b> 填接口地址、Key 和模型名。<br>Key 只存在这台手机上。') +
+      '</div>';
+  }
+
+  function addRow(role, text){
+    var row = document.createElement('div');
+    row.className = 'row ' + role;
+    var b = document.createElement('div');
+    b.className = 'bubble';
+    if(role === 'user') b.textContent = text;
+    else b.innerHTML = md(text);
+    row.appendChild(b);
+    var e = list.querySelector('.empty');
+    if(e) e.remove();
+    list.appendChild(row);
+    return b;
+  }
+
+  function renderAll(){
+    list.innerHTML = '';
+    msgs.forEach(function(m){ addRow(m.role, m.content); });
+    renderEmpty();
+    toBottom();
+  }
+
+  function autoSize(){
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+  }
+
+  function setBusy(v){
+    busy = v;
+    btnSend.textContent = v ? '■' : '↑';
+    btnSend.classList.toggle('stop', v);
+  }
+
+  function openSheet(){
+    document.getElementById('fBase').value = cfg.base || '';
+    document.getElementById('fKey').value = cfg.key || '';
+    document.getElementById('fModel').value = cfg.model || '';
+    sheet.classList.add('on');
+  }
+  function closeSheet(){ sheet.classList.remove('on'); }
+
+  document.getElementById('btnSet').addEventListener('click', openSheet);
+  document.getElementById('btnCancel').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function(e){ if(e.target === sheet) closeSheet(); });
+
+  document.getElementById('btnSave').addEventListener('click', function(){
+    var base = document.getElementById('fBase').value.trim().replace(/\/+$/, '');
+    var key = document.getElementById('fKey').value.trim();
+    var model = document.getElementById('fModel').value.trim();
+    if(base && !/^https?:\/\//i.test(base)){ alert('接口地址要以 http:// 或 https:// 开头'); return; }
+    cfg.base = base; cfg.key = key; cfg.model = model;
+    saveCfg();
+    modelTag.textContent = model ? '· ' + model : '';
+    closeSheet();
+    renderEmpty();
+  });
+
+  document.getElementById('btnNew').addEventListener('click', function(){
+    if(busy){ alert('这一条还没回完，等它说完或点停止。'); return; }
+    msgs = []; saveMsgs(); renderAll();
+  });
+
+  function send(){
+    var text = input.value.trim();
+    if(!text || busy) return;
+    if(!cfg.base || !cfg.key){ openSheet(); return; }
+
+    msgs.push({ role:'user', content:text });
+    addRow('user', text);
+    input.value = ''; autoSize();
+    toBottom();
+    saveMsgs();
+
+    var bubble = addRow('assistant', '…');
+    var acc = '';
+    setBusy(true);
+    ctrl = new AbortController();
+
+    var history = msgs.map(function(m){ return { role:m.role, content:m.content }; });
+
+    fetch(cfg.base + '/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + cfg.key
+      },
+      body: JSON.stringify({
+        model: cfg.model || undefined,
+        stream: true,
+        messages: history
+      }),
+      signal: ctrl.signal
+    }).then(function(res){
+      if(!res.ok){
+        return res.text().then(function(t){
+          throw new Error('HTTP ' + res.status + '：' + (t || '').slice(0, 300));
+        });
+      }
+      if(!res.body || !res.body.getReader){
+        return res.json().then(function(j){
+          acc = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+          bubble.innerHTML = md(acc || '(空回复)');
+          finish();
+        });
+      }
+      var reader = res.body.getReader();
+      var dec = new TextDecoder();
+      var buf = '';
+      function pump(){
+        return reader.read().then(function(r){
+          if(r.done){ finish(); return; }
+          buf += dec.decode(r.value, { stream:true });
+          var parts = buf.split('\n');
+          buf = parts.pop();
+          for(var i=0;i<parts.length;i++){
+            var line = parts[i].trim();
+            if(!line || line.indexOf('data:') !== 0) continue;
+            var d = line.slice(5).trim();
+            if(!d || d === '[DONE]') continue;
+            try{
+              var j = JSON.parse(d);
+              var c = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+              if(c){ acc += c; bubble.innerHTML = md(acc); if(nearBottom()) toBottom(); }
+            }catch(err){}
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).catch(function(err){
+      if(err && err.name === 'AbortError'){
+        if(acc) finish(); else { bubble.innerHTML = '<span class="tip">已停止</span>'; stopBusy(); }
+        return;
+      }
+      var msg = String(err && err.message || err);
+      var extra = '';
+      if(/Failed to fetch|NetworkError|Load failed/i.test(msg)){
+        extra = '<br>多半是这个接口不允许浏览器直接调用（跨域），换一家中转或让站长开 CORS。';
+      }
+      bubble.innerHTML = '<span class="tip">出错了：' + esc(msg) + extra + '</span>';
+      stopBusy();
+    });
+
+    function stopBusy(){ setBusy(false); ctrl = null; }
+
+    function finish(){
+      stopBusy();
+      if(acc){
+        msgs.push({ role:'assistant', content:acc });
+        saveMsgs();
+        bubble.innerHTML = md(acc);
+      } else if(bubble.innerHTML === '…' || !bubble.innerHTML){
+        bubble.innerHTML = '<span class="tip">没有收到内容，检查模型名是否正确。</span>';
+      }
+      toBottom();
+    }
+  }
+
+  btnSend.addEventListener('click', function(){
+    if(busy){ if(ctrl) ctrl.abort(); return; }
+    send();
+  });
+
+  input.addEventListener('input', autoSize);
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      if(!busy) send();
+    }
+  });
+
+  modelTag.textContent = cfg.model ? '· ' + cfg.model : '';
+  renderAll();
+  autoSize();
+})();
+</script>
+</body>
+</html>
